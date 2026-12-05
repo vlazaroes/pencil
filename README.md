@@ -49,13 +49,15 @@ windows instead: the one under the pointer is highlighted and a click captures
 it. The image
 keeps your drawings but never the toolbar. A shutter sound plays, and the image is copied to the clipboard and
 saved as a PNG in `Pictures\Pencil`; a notice above the toolbar confirms it
-(click it to open the image). You can keep drawing afterwards.
+(click it to open the image). You can keep drawing afterwards, unless *Close after
+capture* is on in *Settings*: then the overlay closes and the notice comes from the tray.
 
 ## Settings
 
 Right click the tray icon → *Settings* opens a small native window to change the
 show/hide hotkey (must include Ctrl or Alt), the color/size/erase/capture keys, and
-the toolbar theme (System, Light or Dark; System follows the Windows app mode).
+the toolbar theme (System, Light or Dark; System follows the Windows app mode),
+*Start with Windows* and *Close after capture* (off by default).
 Settings are stored under `HKCU\Software\Pencil`.
 
 The overlay also closes by itself if it loses focus (Alt+Tab, Windows key,

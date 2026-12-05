@@ -185,14 +185,20 @@ fn toggle() {
 // --------------------------------------------------------------- screenshots
 
 /// Grabs the finished selection, copies it right away and saves the PNG in the
-/// background; the notice comes when the file is written.
+/// background; the notice comes when the file is written. With "Close after
+/// capture" on, the overlay closes right away and the notice goes to the tray.
 fn take_screenshot() {
-    let Some(mut img) = with_app(|a| a.overlay.as_mut().and_then(|o| o.screenshot())).flatten() else {
+    let Some((Some(mut img), close)) =
+        with_app(|a| (a.overlay.as_mut().and_then(|o| o.screenshot()), a.config.close_after_capture))
+    else {
         return;
     };
     sound::shutter();
     let copied = capture::to_clipboard(ctrl(), &mut img);
     capture::save_async(img, copied, ctrl(), WM_APP_SHOT_SAVED);
+    if close {
+        hide();
+    }
 }
 
 /// Tells the user how a screenshot went: in the overlay if it is still open

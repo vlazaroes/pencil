@@ -1,4 +1,4 @@
-//! Small native settings window: shortcuts and theme.
+//! Small native settings window: shortcuts, theme and a few options.
 //!
 //! While it is open the global hotkey is unregistered, so the user can type any
 //! combination (including the current one) into the hotkey field. It is registered
@@ -70,6 +70,8 @@ struct Win {
     ctl: [HWND; ROWS],
     /// "Start with Windows" check box.
     autostart: HWND,
+    /// "Close after capture" check box.
+    close_after_capture: HWND,
     ok: HWND,
     cancel: HWND,
 }
@@ -144,6 +146,8 @@ pub fn open(hinst: HINSTANCE, owner: HWND, cfg: &Config) {
             *c = child(HOTKEY_CLASS, "", WS_TABSTOP, 100 + i);
         }
         let autostart = child("BUTTON", "Start with Windows", WS_TABSTOP | BS_AUTOCHECKBOX as u32, 105);
+        let close_after_capture =
+            child("BUTTON", "Close after capture", WS_TABSTOP | BS_AUTOCHECKBOX as u32, 111);
         let ok = child("BUTTON", "OK", WS_TABSTOP | BS_DEFPUSHBUTTON as u32, IDOK as usize);
         let cancel = child("BUTTON", "Cancel", WS_TABSTOP | BS_PUSHBUTTON as u32, IDCANCEL as usize);
 
@@ -164,8 +168,10 @@ pub fn open(hinst: HINSTANCE, owner: HWND, cfg: &Config) {
         SendMessageW(ctl[THEME], CB_SETCURSEL, cfg.theme as usize, 0);
         let checked = if autostart_enabled() { BST_CHECKED } else { BST_UNCHECKED };
         SendMessageW(autostart, BM_SETCHECK, checked as WPARAM, 0);
+        let checked = if cfg.close_after_capture { BST_CHECKED } else { BST_UNCHECKED };
+        SendMessageW(close_after_capture, BM_SETCHECK, checked as WPARAM, 0);
 
-        let win = Win { hwnd, font: null_mut(), labels, ctl, autostart, ok, cancel };
+        let win = Win { hwnd, font: null_mut(), labels, ctl, autostart, close_after_capture, ok, cancel };
         let win = layout(win, dpi);
         WIN.with(|w| w.set(Some(win)));
 
@@ -198,7 +204,7 @@ unsafe fn layout(mut w: Win, dpi: u32) -> Win {
     } else {
         null_mut()
     };
-    let all = w.labels.iter().chain(w.ctl.iter()).chain([&w.autostart, &w.ok, &w.cancel]);
+    let all = w.labels.iter().chain(w.ctl.iter()).chain([&w.autostart, &w.close_after_capture, &w.ok, &w.cancel]);
     for c in all {
         SendMessageW(*c, WM_SETFONT, font as WPARAM, 0);
     }
@@ -219,6 +225,8 @@ unsafe fn layout(mut w: Win, dpi: u32) -> Win {
     let client_w = ctl_x + ctl_w + margin;
     let mut y = margin + ROWS as i32 * (row_h + gap);
     MoveWindow(w.autostart, ctl_x, y, ctl_w, row_h, 1);
+    y += row_h + gap;
+    MoveWindow(w.close_after_capture, ctl_x, y, ctl_w, row_h, 1);
     y += row_h + gap + sc(6);
     MoveWindow(w.cancel, client_w - margin - btn_w, y, btn_w, row_h + sc(2), 1);
     MoveWindow(w.ok, client_w - margin - 2 * btn_w - sc(8), y, btn_w, row_h + sc(2), 1);
@@ -283,7 +291,8 @@ unsafe fn read_form(w: &Win) -> Result<Config, String> {
     }
     let sel = SendMessageW(w.ctl[THEME], CB_GETCURSEL, 0, 0);
     let theme = ThemePref::from_index(sel.max(0) as u32);
-    Ok(Config { hotkey, keys, theme })
+    let close_after_capture = SendMessageW(w.close_after_capture, BM_GETCHECK, 0, 0) == BST_CHECKED as LRESULT;
+    Ok(Config { hotkey, keys, theme, close_after_capture })
 }
 
 unsafe fn message(owner: HWND, text: &str) {
