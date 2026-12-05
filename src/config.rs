@@ -119,6 +119,8 @@ pub struct Config {
     pub hotkey: Hotkey,
     pub keys: Keys,
     pub theme: ThemePref,
+    /// Hide the overlay as soon as a screenshot is taken.
+    pub close_after_capture: bool,
 }
 
 impl Default for Config {
@@ -134,6 +136,7 @@ impl Default for Config {
                 laser: b'L' as u16,
             },
             theme: ThemePref::System,
+            close_after_capture: false,
         }
     }
 }
@@ -159,7 +162,8 @@ impl Config {
         }
         .unwrap_or(d.keys);
         let theme = read("Theme").map(ThemePref::from_index).unwrap_or(d.theme);
-        Config { hotkey, keys, theme }
+        let close_after_capture = read("CloseAfterCapture").map_or(d.close_after_capture, |v| v != 0);
+        Config { hotkey, keys, theme, close_after_capture }
     }
 
     pub fn save(&self) {
@@ -171,6 +175,7 @@ impl Config {
         write("CaptureKey", self.keys.capture as u32);
         write("LaserKey", self.keys.laser as u32);
         write("Theme", self.theme as u32);
+        write("CloseAfterCapture", self.close_after_capture as u32);
     }
 }
 
